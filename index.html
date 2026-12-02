@@ -232,7 +232,7 @@ function buildCmd(){
 })();
 
 async function openModal(s){
-  current=s;
+  current=s; current.raw=null;
   $('mName').textContent=s.name;
   $('mBody').innerHTML='<p style="color:var(--muted)">加载 SKILL.md…</p>';
   buildCmd();
@@ -241,11 +241,29 @@ async function openModal(s){
   try{
     const r=await fetch(`${RAW}/${s.path}?t=${Date.now()}`);
     if(!r.ok)throw new Error('HTTP '+r.status);
-    const text=await r.text();
-    $('mBody').innerHTML=renderMd(stripFrontmatter(text));
+    current.raw=await r.text();
+    paintBody();
   }catch(e){
     $('mBody').innerHTML=`<p style="color:#ff8f6b">SKILL.md 加载失败：${e.message}</p>`;
   }
+}
+
+/* 把正文里的 npx skills add 命令同步为当前所选 agent */
+function adaptCmd(text){
+  const agent=$('mAgent').value;
+  return text.replace(/npx skills add [^\n`]+/g,m=>{
+    let base=m.replace(/\s+-a\s+\S+/,'').replace(/\s+-y\b/,'');
+    if(agent&&agent!=='__interactive__'){
+      base=/\s-g\b/.test(base)?base.replace(/\s-g\b/,` -a ${agent} -g`):base+` -a ${agent}`;
+      base+=' -y';
+    }
+    return base;
+  });
+}
+
+function paintBody(){
+  if(!current||!current.raw)return;
+  $('mBody').innerHTML=renderMd(stripFrontmatter(adaptCmd(current.raw)));
 }
 
 function closeModal(){
@@ -314,7 +332,7 @@ document.addEventListener('keydown',e=>{
 });
 $('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeModal();});
 $('mClose').onclick=closeModal;
-$('mAgent').onchange=e=>{localStorage.setItem('shskills.agent',e.target.value);buildCmd();};
+$('mAgent').onchange=e=>{localStorage.setItem('shskills.agent',e.target.value);buildCmd();paintBody();};
 
 async function copyText(btn,text){
   try{await navigator.clipboard.writeText(text);}
