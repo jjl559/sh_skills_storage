@@ -1,58 +1,66 @@
-# sh_skills_storage — Skill 市场
+# sh_skills_storage — Agent 技能市场
 
-基于 [skills.sh CLI](https://skills.sh)（`npx skills`）的 Agent Skill 分发仓库。任何 AI 编码/对话 Agent（Hermes、Claude Code、Codex、Cursor 等）都可以一条命令安装这里的技能。
+基于 [skills.sh CLI](https://skills.sh)（`npx skills`）的技能分发仓库。任何支持的 Agent（Hermes、Claude Code、Codex、Cursor 等）一条命令即可安装。
 
-## 目录（技能列表）
+**在线市场**：<https://jjl559.github.io/sh_skills_storage/>（需在 Settings → Pages 启用 main / root；启用前也可克隆后本地打开 `index.html` 浏览）
 
-| 技能 | 说明 | 安装命令 |
-|---|---|---|
-| hello-desaysv | 演示技能，验证市场管线可用 | `npx skills add jjl559/sh_skills_storage --skill hello-desaysv -a hermes-agent -g -y` |
-| weekly-report | 从 git 历史生成开发周报 | `npx skills add jjl559/sh_skills_storage --skill weekly-report -a hermes-agent -g -y` |
-
-安装全部技能：
+## 快速安装
 
 ```bash
+# 安装单个技能（以 Hermes 为例）
+npx skills add jjl559/sh_skills_storage --skill weekly-report -a hermes-agent -g -y
+
+# 安装全部技能
 npx skills add jjl559/sh_skills_storage --skill '*' -a hermes-agent -g -y
 ```
 
-> 其他 Agent 把 `-a hermes-agent` 换成对应名字（claude-code / codex / cursor / ...），或省略 `-a` 交互勾选。
+其他 Agent 把 `-a hermes-agent` 换成对应名字（claude-code / codex / cursor / ...），或省略 `-a` 交互勾选。
 
-## 仓库结构约定
+更新 / 卸载 / 查看已装：
 
-每个技能一个顶层目录，目录内必须有 `SKILL.md`（YAML frontmatter 含 `name` 和 `description`）：
+```bash
+npx skills update <名字> -g
+npx skills remove <名字> -g -y
+npx skills ls
+```
+
+## 技能目录
+
+自动生成的清单见 [skills.json](skills.json)（每次 push 由 GitHub Actions 更新），市场首页实时读取，push 即上架。
+
+当前技能：
+
+| 技能 | 说明 |
+|---|---|
+| hello-desaysv | 演示技能，验证市场管线可用 |
+| weekly-report | 从 git 历史生成开发周报 |
+
+## 发布新技能
+
+三步：建目录 → 写 SKILL.md → push。完整样例和字段规范见 **[PUBLISHING.md](PUBLISHING.md)**。
+
+每个技能一个顶层目录，目录内必须有 `SKILL.md`（YAML frontmatter 含 `name` 和 `description`）。`description` 写清"什么时候用"，Agent 靠它决定是否加载。
+
+## 仓库结构
 
 ```
 sh_skills_storage/
+├── index.html                  # 市场首页（GitHub Pages 托管）
+├── skills.json                 # 自动生成的技能目录（勿手改）
+├── scripts/build_catalog.mjs   # 目录生成脚本
+├── .github/workflows/catalog.yml
+├── PUBLISHING.md               # 发布指南
 ├── README.md
-├── hello-desaysv/
-│   └── SKILL.md
-└── weekly-report/
-    └── SKILL.md
+└── <技能名>/SKILL.md            # 每个技能一个顶层目录
 ```
 
-## 如何发布新技能
+## 工作原理
 
-1. 本地脚手架（可选）：`npx skills init <技能名>`
-2. 按上面结构在本仓库新建 `<技能名>/SKILL.md`，frontmatter 至少包含：
+- 安装走 skills CLI：`npx skills add` 从本仓库拉取技能，实体存到 `~/.agents/skills/`，并链接到所选 Agent 的技能目录（Hermes 为 `~/.hermes/skills/`）
+- 市场页面零后端：`index.html` 直接从 raw.githubusercontent.com 读取 `skills.json` 和各 SKILL.md，搜索、详情、一键复制安装命令都在前端完成
+- `skills.json` 由 GitHub Actions 在每次 push 后自动重建，页面随之自动上架新技能
 
-   ```yaml
-   ---
-   name: <技能名，与目录同名，小写连字符>
-   description: <什么时候用这个技能，触发词写清楚——Agent 靠它决定是否加载>
-   ---
-   ```
+## 使用方注意
 
-3. 更新本 README 的目录表格
-4. `git push`，即刻生效——使用方无需等待任何审核：
-
-   ```bash
-   npx skills add jjl559/sh_skills_storage --skill <技能名> -a hermes-agent -g -y
-   ```
-
-## 使用方说明
-
-- 安装位置：技能实体落在 `~/.agents/skills/<名字>/`，并自动链接到所选 Agent 目录（Hermes 为 `~/.hermes/skills/`）
-- 更新：`npx skills update <名字> -g`
-- 卸载：`npx skills remove <名字> -g -y`
-- 查看已装：`npx skills ls`
 - 安装输出里若出现 `skipped: <Agent>` 字样，说明没链接到该 Agent，检查是否带了 `-g` 和 `-a`
+- Hermes 用户建议始终带 `-a hermes-agent -g`，装完 `ls ~/.hermes/skills/` 确认

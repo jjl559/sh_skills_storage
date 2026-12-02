@@ -1,0 +1,16 @@
+{
+  "updated": "2026-12-02T02:52:46.779Z",
+  "count": 2,
+  "skills": [
+    {
+      "name": "hello-desaysv",
+      "description": "Demo skill proving the sh_skills_storage marketplace pipeline works. Use when verifying that skills can be installed from github.com/jjl559/sh_skills_storage via the npx skills CLI.",
+      "path": "hello-desaysv/SKILL.md"
+    },
+    {
+      "name": "weekly-report",
+      "description": "Generate a developer weekly report from git history. Use when the user asks for a 周报, weekly report, or a summary of what was done this week across git repos.",
+      "path": "weekly-report/SKILL.md"
+    }
+  ]
+}
