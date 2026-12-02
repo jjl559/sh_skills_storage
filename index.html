@@ -120,7 +120,7 @@ footer code{font-family:var(--mono);font-size:11.5px}
     </div>
     <div class="hint">
       <span>安装任意技能：</span>
-      <code id="hintCmd">npx skills add jjl559/sh_skills_storage --skill &lt;名字&gt; -a hermes-agent -g</code>
+      <code id="hintCmd">npx skills add jjl559/sh_skills_storage --skill &lt;名字&gt; -a &lt;agent&gt; -g</code>
       <button data-copy-target="hintCmd">复制</button>
     </div>
   </div>
@@ -138,15 +138,17 @@ footer code{font-family:var(--mono);font-size:11.5px}
       <div class="row">
         <label for="mAgent">目标 Agent</label>
         <select id="mAgent">
-          <option value="hermes-agent" selected>hermes-agent</option>
+          <option value="" selected disabled>请选择你的 Agent…</option>
+          <option value="hermes-agent">hermes-agent</option>
           <option value="claude-code">claude-code</option>
           <option value="codex">codex</option>
           <option value="cursor">cursor</option>
           <option value="windsurf">windsurf</option>
           <option value="opencode">opencode</option>
           <option value="gemini-cli">gemini-cli</option>
-          <option value="">其他（安装时交互勾选）</option>
+          <option value="__interactive__">其他（安装时交互勾选）</option>
         </select>
+        <span style="color:var(--muted);font-size:12px">选择后会记住，下次打开无需重选</span>
       </div>
       <div class="cmd">
         <input id="mCmd" readonly>
@@ -210,14 +212,24 @@ function render(items){
 }
 
 function installCmd(name,agent){
-  const a=agent?` -a ${agent}`:'';
-  return `npx skills add ${OWNER}/${REPO} --skill ${name}${a} -g${agent?' -y':''}`;
+  if(agent==='__interactive__') return `npx skills add ${OWNER}/${REPO} --skill ${name} -g`;
+  if(!agent) return `npx skills add ${OWNER}/${REPO} --skill ${name} -a <agent> -g`;
+  return `npx skills add ${OWNER}/${REPO} --skill ${name} -a ${agent} -g -y`;
 }
 
 function buildCmd(){
   if(!current)return;
   $('mCmd').value=installCmd(current.name,$('mAgent').value);
 }
+
+/* 记住用户选择的 agent */
+(function restoreAgent(){
+  const saved=localStorage.getItem('shskills.agent');
+  if(saved!==null){
+    const sel=$('mAgent');
+    if([...sel.options].some(o=>o.value===saved)) sel.value=saved;
+  }
+})();
 
 async function openModal(s){
   current=s;
@@ -302,7 +314,7 @@ document.addEventListener('keydown',e=>{
 });
 $('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeModal();});
 $('mClose').onclick=closeModal;
-$('mAgent').onchange=buildCmd;
+$('mAgent').onchange=e=>{localStorage.setItem('shskills.agent',e.target.value);buildCmd();};
 
 async function copyText(btn,text){
   try{await navigator.clipboard.writeText(text);}
